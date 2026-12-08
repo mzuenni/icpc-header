@@ -3,9 +3,9 @@
 //============================================================================//
 // Replacement for Mersenne Twister                                           //
 // This generator should generate cryptographically secure random numbers     //
-// numbers                                                                    //
+// (except for the weak seed material)                                        //
 //============================================================================//
-//version 1.0.0                                                               //
+//version 1.0.1                                                               //
 //https://github.com/mzuenni/icpc-header                                      //
 //============================================================================//
 
@@ -265,7 +265,7 @@ public:
 				rotWord(temp);
 				subWord(temp);
 				rcon[0] = R_CON[i / key.size()];
-				rcon[1] = rcon[2] = rcon[3] = 0;//TODO check this!
+				rcon[1] = rcon[2] = rcon[3] = 0;
 				xorWord(temp, rcon);
 			} else if (NK > 6 and i / 4 % NK == 4) {
 				subWord(temp);
@@ -361,6 +361,31 @@ public:
 		return out;
 	};
 };
+
+// https://nvlpubs.nist.gov/nistpubs/fips/nist.fips.197.pdf
+// C.3 AES-256 (Nk=8, Nr=14)
+constexpr bool test_aes() {
+	AES::Key key = {
+		0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07,
+		0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0d, 0x0e, 0x0f,
+		0x10, 0x11, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17,
+		0x18, 0x19, 0x1a, 0x1b, 0x1c, 0x1d, 0x1e, 0x1f,
+	};
+	AES::Block plaintext = {
+		0x00, 0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77,
+		0x88, 0x99, 0xaa, 0xbb, 0xcc, 0xdd, 0xee, 0xff,
+	};
+	AES::Block expected = {
+		0x8e, 0xa2, 0xb7, 0xca, 0x51, 0x67, 0x45, 0xbf,
+		0xea, 0xfc, 0x49, 0x90, 0x4b, 0x49, 0x60, 0x89,
+	};
+	AES::Block got = AES(key)(plaintext);
+	for (std::size_t i = 0; i < got.size(); i++) {
+		if (got[i] != expected[i]) return false;
+	}
+	return true;
+}
+static_assert(test_aes());
 
 struct AES_RNG {
 	using result_type = std::uint64_t;
